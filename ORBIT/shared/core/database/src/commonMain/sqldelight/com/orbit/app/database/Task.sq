@@ -1,0 +1,77 @@
+-- Semua timestamp = epoch milliseconds UTC.
+-- priority: 1 = tinggi, 2 = normal, 3 = rendah.
+
+CREATE TABLE tasks (
+    id TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'OPEN',
+    priority INTEGER NOT NULL DEFAULT 2,
+    due_at INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    deleted_at INTEGER,
+    revision INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE INDEX tasks_due_at_index ON tasks(due_at);
+CREATE INDEX tasks_status_index ON tasks(status);
+
+CREATE TABLE task_reminders (
+    id TEXT NOT NULL PRIMARY KEY,
+    task_id TEXT NOT NULL,
+    trigger_at INTEGER NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL,
+    FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE
+);
+
+CREATE INDEX task_reminders_task_id_index ON task_reminders(task_id);
+
+selectAll:
+SELECT * FROM tasks
+WHERE deleted_at IS NULL
+ORDER BY status ASC, priority ASC, due_at IS NULL ASC, due_at ASC;
+
+selectById:
+SELECT * FROM tasks WHERE id = ?;
+
+selectByStatus:
+SELECT * FROM tasks
+WHERE status = ? AND deleted_at IS NULL
+ORDER BY priority ASC, due_at IS NULL ASC, due_at ASC;
+
+insertTask:
+INSERT INTO tasks (id, title, description, status, priority, due_at, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+updateTask:
+UPDATE tasks
+SET title = ?,
+    description = ?,
+    status = ?,
+    priority = ?,
+    due_at = ?,
+    updated_at = ?,
+    revision = revision + 1
+WHERE id = ? AND deleted_at IS NULL;
+
+softDeleteTask:
+UPDATE tasks
+SET deleted_at = :now,
+    updated_at = :now,
+    revision = revision + 1
+WHERE id = :id AND deleted_at IS NULL;
+
+hardDeleteTask:
+DELETE FROM tasks WHERE id = ?;
+
+selectRemindersByTask:
+SELECT * FROM task_reminders WHERE task_id = ? ORDER BY trigger_at ASC;
+
+insertReminder:
+INSERT INTO task_reminders (id, task_id, trigger_at, enabled, created_at)
+VALUES (?, ?, ?, ?, ?);
+
+deleteReminder:
+DELETE FROM task_reminders WHERE id = ?;

@@ -1,0 +1,26 @@
+-- last_seen_at, created_at = epoch milliseconds UTC.
+
+CREATE TABLE device_info (
+    id TEXT NOT NULL PRIMARY KEY,
+    device_name TEXT NOT NULL,
+    platform TEXT NOT NULL,
+    last_seen_at INTEGER NOT NULL,
+    created_at INTEGER NOT NULL
+);
+
+selectAll:
+SELECT * FROM device_info ORDER BY created_at ASC;
+
+selectById:
+SELECT * FROM device_info WHERE id = ?;
+
+upsert:
+INSERT INTO device_info (id, device_name, platform, last_seen_at, created_at)
+VALUES (?, ?, ?, ?, ?)
+ON CONFLICT(id) DO UPDATE SET
+    device_name = excluded.device_name,
+    platform = excluded.platform,
+    last_seen_at = excluded.last_seen_at;
+
+deleteById:
+DELETE FROM device_info WHERE id = ?;
